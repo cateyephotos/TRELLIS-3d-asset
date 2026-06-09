@@ -1,0 +1,101 @@
+services:
+  folder-ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: trellis-3d-asset:dev
+    gpus: all
+    shm_size: "16gb"
+    ports:
+      - "${TRELLIS_FOLDER_UI_PORT:-7861}:7861"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      HF_HOME: /cache/huggingface
+      TORCH_HOME: /cache/torch
+      PIP_CACHE_DIR: /cache/pip
+      PYTHONDONTWRITEBYTECODE: 1
+      TRELLIS_MODEL: ${TRELLIS_MODEL:-microsoft/TRELLIS-image-large}
+      TRELLIS_INPUT_DIR: /workspace/TRELLIS/inputs
+      TRELLIS_OUTPUT_DIR: /workspace/TRELLIS/outputs
+      ATTN_BACKEND: ${ATTN_BACKEND:-xformers}
+      SPARSE_ATTN_BACKEND: ${SPARSE_ATTN_BACKEND:-xformers}
+      SPARSE_BACKEND: ${SPARSE_BACKEND:-spconv}
+      SPCONV_ALGO: ${SPCONV_ALGO:-native}
+      GRADIO_SERVER_NAME: 0.0.0.0
+      GRADIO_SERVER_PORT: 7861
+    volumes:
+      - .:/workspace/TRELLIS
+      - ./inputs:/workspace/TRELLIS/inputs:ro
+      - ./outputs:/workspace/TRELLIS/outputs
+      - hf-cache:/cache/huggingface
+      - torch-cache:/cache/torch
+      - pip-cache:/cache/pip
+    command: bash -lc "watchfiles --filter python 'python app_inputs.py' /workspace/TRELLIS/app_inputs.py /workspace/TRELLIS/trellis /workspace/TRELLIS/configs"
+
+  demo:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: trellis-3d-asset:dev
+    gpus: all
+    shm_size: "16gb"
+    ports:
+      - "${TRELLIS_GRADIO_PORT:-7860}:7860"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      HF_HOME: /cache/huggingface
+      TORCH_HOME: /cache/torch
+      PIP_CACHE_DIR: /cache/pip
+      PYTHONDONTWRITEBYTECODE: 1
+      TRELLIS_MODEL: ${TRELLIS_MODEL:-microsoft/TRELLIS-image-large}
+      ATTN_BACKEND: ${ATTN_BACKEND:-xformers}
+      SPARSE_ATTN_BACKEND: ${SPARSE_ATTN_BACKEND:-xformers}
+      SPARSE_BACKEND: ${SPARSE_BACKEND:-spconv}
+      SPCONV_ALGO: ${SPCONV_ALGO:-native}
+      GRADIO_SERVER_NAME: 0.0.0.0
+      GRADIO_SERVER_PORT: 7860
+    volumes:
+      - .:/workspace/TRELLIS
+      - ./inputs:/workspace/TRELLIS/inputs:ro
+      - ./outputs:/workspace/TRELLIS/outputs
+      - hf-cache:/cache/huggingface
+      - torch-cache:/cache/torch
+      - pip-cache:/cache/pip
+    command: bash -lc "watchfiles --filter python 'python app.py' /workspace/TRELLIS/app.py /workspace/TRELLIS/trellis /workspace/TRELLIS/configs"
+
+  dev:
+    profiles:
+      - tools
+    image: trellis-3d-asset:dev
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    gpus: all
+    shm_size: "16gb"
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+      HF_HOME: /cache/huggingface
+      TORCH_HOME: /cache/torch
+      PIP_CACHE_DIR: /cache/pip
+      PYTHONDONTWRITEBYTECODE: 1
+      TRELLIS_MODEL: ${TRELLIS_MODEL:-microsoft/TRELLIS-image-large}
+      ATTN_BACKEND: ${ATTN_BACKEND:-xformers}
+      SPARSE_ATTN_BACKEND: ${SPARSE_ATTN_BACKEND:-xformers}
+      SPARSE_BACKEND: ${SPARSE_BACKEND:-spconv}
+      SPCONV_ALGO: ${SPCONV_ALGO:-native}
+    volumes:
+      - .:/workspace/TRELLIS
+      - ./inputs:/workspace/TRELLIS/inputs:ro
+      - ./outputs:/workspace/TRELLIS/outputs
+      - hf-cache:/cache/huggingface
+      - torch-cache:/cache/torch
+      - pip-cache:/cache/pip
+    command: bash
+
+volumes:
+  hf-cache:
+  torch-cache:
+  pip-cache:

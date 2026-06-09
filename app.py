@@ -398,6 +398,14 @@ with gr.Blocks(delete_cache=(600, 600)) as demo:
 
 # Launch the Gradio app
 if __name__ == "__main__":
-    pipeline = TrellisImageTo3DPipeline.from_pretrained("microsoft/TRELLIS-image-large")
+    model_ref = os.environ.get("TRELLIS_MODEL", "microsoft/TRELLIS-image-large")
+    pipeline = TrellisImageTo3DPipeline.from_pretrained(model_ref)
     pipeline.cuda()
-    demo.launch()
+    launch_kwargs = {}
+    if os.environ.get("GRADIO_SERVER_NAME"):
+        launch_kwargs["server_name"] = os.environ["GRADIO_SERVER_NAME"]
+    if os.environ.get("GRADIO_SERVER_PORT"):
+        launch_kwargs["server_port"] = int(os.environ["GRADIO_SERVER_PORT"])
+    if os.environ.get("GRADIO_SHARE"):
+        launch_kwargs["share"] = os.environ["GRADIO_SHARE"].lower() in {"1", "true", "yes"}
+    demo.launch(**launch_kwargs)

@@ -1,3 +1,5 @@
+set -e
+
 # Read Arguments
 TEMP=`getopt -o h --long help,new-env,basic,train,xformers,flash-attn,diffoctreerast,vox2seq,spconv,mipgaussian,kaolin,nvdiffrast,demo -n 'setup.sh' -- "$@"`
 
@@ -75,8 +77,18 @@ fi
 
 # Get system information
 WORKDIR=$(pwd)
-PYTORCH_VERSION=$(python -c "import torch; print(torch.__version__)")
-PLATFORM=$(python -c "import torch; print(('cuda' if torch.version.cuda else ('hip' if torch.version.hip else 'unknown')) if torch.cuda.is_available() else 'cpu')")
+PYTORCH_VERSION=$(python -c "import torch; print(torch.__version__.split('+')[0])")
+PLATFORM=$(python - <<'PY'
+import torch
+
+if torch.version.cuda:
+    print("cuda")
+elif torch.version.hip:
+    print("hip")
+else:
+    print("cpu")
+PY
+)
 case $PLATFORM in
     cuda)
         CUDA_VERSION=$(python -c "import torch; print(torch.version.cuda)")
@@ -107,7 +119,7 @@ case $PLATFORM in
 esac
 
 if [ "$BASIC" = true ] ; then
-    pip install pillow imageio imageio-ffmpeg tqdm easydict opencv-python-headless scipy ninja rembg onnxruntime trimesh open3d xatlas pyvista pymeshfix igraph transformers
+    pip install "pillow<11" imageio imageio-ffmpeg tqdm easydict opencv-python-headless scipy ninja "rembg<2.0.70" onnxruntime trimesh open3d xatlas pyvista pymeshfix igraph "transformers<5" "huggingface_hub<1.0"
     pip install git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8
 fi
 
@@ -206,7 +218,7 @@ if [ "$NVDIFFRAST" = true ] ; then
     if [ "$PLATFORM" = "cuda" ] ; then
         mkdir -p /tmp/extensions
         git clone https://github.com/NVlabs/nvdiffrast.git /tmp/extensions/nvdiffrast
-        pip install /tmp/extensions/nvdiffrast
+        pip install /tmp/extensions/nvdiffrast --no-build-isolation
     else
         echo "[NVDIFFRAST] Unsupported platform: $PLATFORM"
     fi
@@ -216,7 +228,7 @@ if [ "$DIFFOCTREERAST" = true ] ; then
     if [ "$PLATFORM" = "cuda" ] ; then
         mkdir -p /tmp/extensions
         git clone --recurse-submodules https://github.com/JeffreyXiang/diffoctreerast.git /tmp/extensions/diffoctreerast
-        pip install /tmp/extensions/diffoctreerast
+        pip install /tmp/extensions/diffoctreerast --no-build-isolation
     else
         echo "[DIFFOCTREERAST] Unsupported platform: $PLATFORM"
     fi
@@ -226,7 +238,7 @@ if [ "$MIPGAUSSIAN" = true ] ; then
     if [ "$PLATFORM" = "cuda" ] ; then
         mkdir -p /tmp/extensions
         git clone https://github.com/autonomousvision/mip-splatting.git /tmp/extensions/mip-splatting
-        pip install /tmp/extensions/mip-splatting/submodules/diff-gaussian-rasterization/
+        pip install /tmp/extensions/mip-splatting/submodules/diff-gaussian-rasterization/ --no-build-isolation
     else
         echo "[MIPGAUSSIAN] Unsupported platform: $PLATFORM"
     fi
@@ -236,7 +248,7 @@ if [ "$VOX2SEQ" = true ] ; then
     if [ "$PLATFORM" = "cuda" ] ; then
         mkdir -p /tmp/extensions
         cp -r extensions/vox2seq /tmp/extensions/vox2seq
-        pip install /tmp/extensions/vox2seq
+        pip install /tmp/extensions/vox2seq --no-build-isolation
     else
         echo "[VOX2SEQ] Unsupported platform: $PLATFORM"
     fi
@@ -256,5 +268,5 @@ if [ "$SPCONV" = true ] ; then
 fi
 
 if [ "$DEMO" = true ] ; then
-    pip install gradio==4.44.1 gradio_litmodel3d==0.0.1
+    pip install gradio==4.44.1 gradio_litmodel3d==0.0.1 fastapi==0.112.4 starlette==0.38.6
 fi

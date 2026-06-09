@@ -3,6 +3,27 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
 
+# TRELLIS local development artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.firecrawl/
+inputs/*
+!inputs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+*.mp4
+*.glb
+*.ply
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.onnx
+
 # User-specific files
 *.rsuser
 *.suo
